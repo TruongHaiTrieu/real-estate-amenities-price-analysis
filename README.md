@@ -1,11 +1,15 @@
 # Dự án Phân tích Ảnh hưởng của Tiện ích đến Giá Bất động sản
-## 🚀 Giai đoạn 1: Thu thập và Đóng gói Dữ liệu Thô (Raw Data Collection Pipeline)
+## 🚀 Pipeline End-to-End: Thu thập Dữ liệu, Tiền xử lý, Định giá XGBoost, Giải thích SHAP & Streamlit Demo
 
-Dự án **Real Estate Amenities & Price Analysis** là nghiên cứu phân tích tác động của các tiện ích xung quanh (trường học, chợ, siêu thị, bệnh viện...) tới giá trị của các loại hình Bất động sản (BĐS) tại khu vực TP.HCM.
+Dự án **Real Estate Amenities & Price Analysis** là nghiên cứu phân tích tác động của các tiện ích xung quanh (trường học, chợ, siêu thị, bệnh viện, công viên, trung tâm thương mại...) tới giá trị của các loại hình Bất động sản (BĐS) tại khu vực TP.HCM.
 
 > [!IMPORTANT]
 > **Trạng thái hiện tại của Repository:**
-> Hiện tại, repository đang tập trung triển khai **Giai đoạn 1 (Phase 1): Thu thập và Đóng gói Dữ liệu Thô (Raw Data Collection)** từ nền tảng Moso.vn. Các giai đoạn làm sạch, biến đổi tọa độ, phân nhóm và mô hình hóa giá BĐS sẽ được tích hợp trong các giai đoạn tiếp theo của dự án.
+> Repository hiện đã hoàn thiện pipeline đầy đủ gồm:
+> 1. **Thu thập dữ liệu thô (Phase 1)** từ nền tảng Moso.vn (`src/crawlers/moso/`).
+> 2. **Tiền xử lý & Tổng hợp đặc trưng (Phase 2)** lọc dữ liệu TP.HCM và trích xuất đặc trưng khoảng cách/mật độ tiện ích (`src/processer/`).
+> 3. **Mô hình hóa & Giải thích (Phase 3)** dự đoán đơn giá bằng **XGBoost** và giải thích tác động từng đặc trưng bằng **SHAP** (`src/report/model.py`).
+> 4. **Báo cáo & Demo tương tác (Phase 4)** xuất báo cáo **HTML Plotly** (`src/report/export_report.py`) và ứng dụng web **Streamlit** (`src/report/app.py`).
 
 ---
 
@@ -13,7 +17,7 @@ Dự án **Real Estate Amenities & Price Analysis** là nghiên cứu phân tíc
 
 1. [Giới thiệu dự án tổng thể](#1-giới-thiệu-dự-án-tổng-thể)
 2. [Mục tiêu và Lộ trình dự án](#2-mục-tiêu-và-lộ-trình-dự-án)
-3. [Phạm vi Phase 1 & Tính năng chính](#3-phạm-vi-phase-1--tính-năng-chính)
+3. [Phạm vi Dự án & Tính năng chính](#3-phạm-vi-dự-án--tính-năng-chính)
 4. [Cấu trúc project](#4-cấu-trúc-project)
 5. [Yêu cầu môi trường](#5-yêu-cầu-môi-trường)
 6. [Hướng dẫn cài đặt `uv`](#6-hướng-dẫn-cài-đặt-uv)
@@ -30,54 +34,66 @@ Dự án **Real Estate Amenities & Price Analysis** là nghiên cứu phân tíc
 17. [Ví dụ dữ liệu thô](#17-ví-dụ-dữ-liệu-thô)
 18. [Logging / output khi chạy script](#18-logging--output-khi-chạy-script)
 19. [Các lưu ý khi sử dụng crawler](#19-các-lưu-ý-khi-sử-dụng-crawler)
-20. [Định hướng các Phase tiếp theo (Future Work)](#20-định-hướng-các-phase-tiếp-theo-future-work)
+20. [Tiền xử lý & Tổng hợp Dữ liệu (Phase 2)](#20-tiền-xử-lý--tổng-hợp-dữ-liệu-phase-2)
+21. [Mô hình Dự đoán Giá BĐS - XGBoost (Phase 3)](#21-mô-hình-dự-đoán-giá-bđs---xgboost-phase-3)
+22. [Mô hình Giải thích Tác động Đặc trưng - SHAP (Phase 3)](#22-mô-hình-giải-thích-tác-động-đặc-trưng---shap-phase-3)
+23. [Xuất Báo cáo Tương tác HTML (Phase 4)](#23-xuất-báo-cáo-tương-tác-html-phase-4)
+24. [Ứng dụng Web Demo bằng Streamlit (Phase 4)](#24-ứng-dụng-web-demo-bằng-streamlit-phase-4)
+25. [Các lưu ý khi vận hành Model, Report & Streamlit App](#25-các-lưu-ý-khi-vận-hành-model-report--streamlit-app)
+26. [Định hướng phát triển tiếp theo (Future Work)](#26-định-hướng-phát-triển-tiếp-theo-future-work)
 
 ---
 
 ## 1. Giới thiệu dự án tổng thể
 
-Dự án **Real Estate Amenities & Price Analysis** hướng tới việc trả lời câu hỏi cốt lõi: *"Các tiện ích xung quanh (trường học, chợ, siêu thị, bệnh viện...) và khoảng cách đến chúng ảnh hưởng như thế nào đến đơn giá và tổng giá của bất động sản?"*
+Dự án **Real Estate Amenities & Price Analysis** hướng tới việc trả lời câu hỏi cốt lõi: *"Các tiện ích xung quanh (trường học, chợ, siêu thị, bệnh viện, công viên, trung tâm thương mại...) và khoảng cách đến chúng ảnh hưởng như thế nào đến đơn giá và tổng giá của bất động sản?"*
 
-Để giải quyết bài toán này, dự án được chia thành nhiều giai đoạn phát triển. Hiện tại, dự án đang ở **Giai đoạn 1 (Phase 1)** với nhiệm vụ xây dựng đường ống tự động hóa thu thập toàn bộ dữ liệu thô về bất động sản và tiện ích lân cận từ nguồn Moso.vn.
+Để giải quyết bài toán này, dự án được xây dựng theo kiến trúc nhiều giai đoạn nối tiếp nhau: từ đường ống tự động hóa thu thập dữ liệu thô trên Moso.vn (**Phase 1**), đến quy trình làm sạch, lọc khu vực TP.HCM và trích xuất đặc trưng tiện ích (**Phase 2**), huấn luyện mô hình học máy **XGBoost** để dự đoán đơn giá kết hợp mô hình giải thích **SHAP** để định lượng mức đóng góp của từng đặc trưng (**Phase 3**), và cuối cùng là xuất báo cáo tương tác HTML cùng ứng dụng web **Streamlit** phục vụ trực quan hóa và demo cho người dùng (**Phase 4**).
 
 ---
 
 ## 2. Mục tiêu và Lộ trình dự án
 
-Dự án được thiết kế theo lộ trình 4 giai đoạn chính:
+Dự án được thiết kế và triển khai theo lộ trình 4 giai đoạn chính:
 
 ```mermaid
 flowchart LR
-    P1["Giai đoạn 1: Thu thập Dữ liệu Thô\n(HIỆN TẠI)"] --> P2["Giai đoạn 2: Preprocessing & Geocoding"]
-    P2 --> P3["Giai đoạn 3: Feature Engineering & Clustering"]
-    P3 --> P4["Giai đoạn 4: Price & Amenities Analysis"]
+    P1["Giai đoạn 1: Thu thập Dữ liệu Thô\n(Đã hoàn thành)"] --> P2["Giai đoạn 2: Tiền xử lý & Tổng hợp Đặc trưng\n(Đã hoàn thành)"]
+    P2 --> P3["Giai đoạn 3: Mô hình Dự đoán XGBoost & Giải thích SHAP\n(Đã hoàn thành)"]
+    P3 --> P4["Giai đoạn 4: Báo cáo HTML & Streamlit Demo\n(Đã hoàn thành)"]
 ```
 
-* **Giai đoạn 1: Thu thập Dữ liệu Thô (Scope hiện tại của Repository):**
-  * Crawl tự động dữ liệu BĐS tại TP.HCM theo 4 nhóm loại hình: **Nhà hẻm**, **Căn hộ chung cư**, **Đất**, **Nhà mặt tiền**.
+* **Giai đoạn 1: Thu thập Dữ liệu Thô (`src/crawlers/moso/`):**
+  * Crawl tự động dữ liệu BĐS theo 4 nhóm loại hình: **Nhà hẻm**, **Căn hộ chung cư**, **Đất**, **Nhà mặt tiền**.
   * Bóc tách toàn bộ danh sách các tiện ích xung quanh từng BĐS (loại tiện ích, tên, khoảng cách).
   * Lưu trữ chuẩn hóa thành 2 tập dữ liệu thô độc lập (`Properties` và `Amenities`) liên kết qua mã định danh `Ma_BDS`.
-* **Giai đoạn 2: Làm sạch & Chuyển đổi Tọa độ (Data Preprocessing & Geocoding):**
-  * Làm sạch dữ liệu khuyết, xử lý ngoại lệ (outliers).
-  * Chuyển đổi địa chỉ BĐS thành tọa độ địa lý ($Lat, Long$).
-* **Giai đoạn 3: Trích xuất Đặc trưng & Phân nhóm (Feature Engineering & Clustering):**
-  * Tính khoảng cách đường chim bay đến trung tâm thành phố (Nhà thờ Đức Bà).
-  * Phân nhóm (Clustering) các BĐS tương đồng nhằm kiểm soát biến số loại hình và vị trí.
-* **Giai đoạn 4: Phân tích Ảnh hưởng Tiện ích lên Giá BĐS (Econometric & ML Modeling):**
-  * Phân tích tương quan và xây dựng mô hình đánh giá tác động của khoảng cách/mật độ tiện ích tới giá BĐS.
+* **Giai đoạn 2: Làm sạch, Lọc khu vực & Trích xuất Đặc trưng (`src/processer/`):**
+  * Chuẩn hóa tên cột, tính diện tích (`area`), xử lý giá trị thiếu (`bedrooms`, `bathrooms`, `floors`) và tổng hợp 24 đặc trưng tiện ích (`dist_min_*`, `dist_median_*`, `count_*_1km`, `count_*_2km`).
+  * Lọc chính xác dữ liệu BĐS tại TP.HCM (`data/process/hcm.csv`) và tách mẫu dữ liệu thử nghiệm (`data/process/input.csv`).
+* **Giai đoạn 3: Mô hình hóa Giá BĐS & Giải thích Tác động (`src/report/model.py`):**
+  * Huấn luyện mô hình **XGBoost Regressor** dự đoán đơn giá theo thang logarit (`log1p(price_per_m2_millions)`) với biến đổi `log_area` và lưu trọng số vào `xgb_model.json`.
+  * Xây dựng mô hình giải thích **SHAP (`TreeExplainer`)** để phân rã mức độ ảnh hưởng của từng tiện ích ngoại tại và thuộc tính nội tại lên kết quả dự đoán của mô hình XGBoost.
+* **Giai đoạn 4: Trực quan hóa Báo cáo & Demo Ứng dụng (`src/report/export_report.py`, `src/report/app.py`):**
+  * Xuất báo cáo HTML tương tác (`dashboard_report.html`) kết hợp biểu đồ Global SHAP và SHAP Waterfall bằng Plotly.
+  * Xây dựng ứng dụng web **Streamlit** cho phép tải file CSV bất kỳ để dự đoán đơn giá và xem biểu đồ thác nước giải thích chi tiết từng căn nhà.
 
 ---
 
-## 3. Phạm vi Phase 1 & Tính năng chính
+## 3. Phạm vi Dự án & Tính năng chính
 
-Trong phạm vi **Giai đoạn 1**, repository cung cấp các tính năng thu thập dữ liệu thô bao gồm:
-
+### 🔹 Giai đoạn 1: Thu thập Dữ liệu Thô (Crawler)
 * **Crawl đa dạng loại hình BĐS:** Cho phép cào linh hoạt từng loại hình (`alley`, `apartment`, `land`, `street`) hoặc cào tất cả (`all`).
 * **Trích xuất thuộc tính chi tiết:** Tự động thu thập giá rao bán, đơn giá $/m^2$, kích thước (ngang, dài), số phòng ngủ, phòng tắm, số tầng, pháp lý, nội thất...
 * **Tự động liên kết tiện ích lân cận:** Thu thập danh sách các điểm tiện ích lân cận và khoảng cách ghi nhận tương ứng với từng BĐS.
 * **Chuẩn hóa giá trị số thô:** Parse đơn vị tiền tệ (triệu/tỷ VNĐ) và khoảng cách ($m/km$) về dạng số thực (`Float`) ngay ở bước cào thô.
 * **Đóng gói xuất file an toàn:** Xuất kết quả CSV đính kèm timestamp (`YYYYMMDD_HHMMSS`) để không đè dữ liệu các lần cào trước.
 * **Quản lý môi trường & dependencies chuẩn mực:** Sử dụng `uv` giúp khởi tạo virtual environment và quản lý package cực kỳ nhanh chóng.
+
+### 🔹 Giai đoạn 2 - 4: Tiền xử lý, Mô hình hóa & Demo
+* **Tổng hợp đặc trưng không gian tiện ích:** Biến đổi danh sách tiện ích thô thành khoảng cách gần nhất (`dist_min`), trung vị khoảng cách (`dist_median`) và mật độ tiện ích trong bán kính `1km` / `2km` cho 6 nhóm tiện ích (`hospital`, `mall`, `market`, `park`, `school`, `supermarket`).
+* **Mô hình dự đoán giá XGBoost:** Học trên 29 đặc trưng kết hợp kỹ thuật `log_area` và chuẩn hóa mục tiêu `log1p`, hỗ trợ biến phân loại (`enable_categorical=True`) và tái sử dụng nhanh qua file `xgb_model.json`.
+* **Giải thích mô hình bằng SHAP:** Định lượng tầm quan trọng toàn cục (Global SHAP) và phân rã tác động từng thuộc tính cho từng căn BĐS riêng lẻ (Local SHAP Waterfall) quy đổi ra triệu VNĐ/$m^2$.
+* **Xuất báo cáo & Web Demo Streamlit:** Hỗ trợ xuất báo cáo tĩnh tương tác (`dashboard_report.html`) và giao diện web tải file CSV dự đoán trực tiếp (`app.py`).
 
 ---
 
@@ -86,23 +102,41 @@ Trong phạm vi **Giai đoạn 1**, repository cung cấp các tính năng thu t
 ```text
 real-estate-amenities-price-analysis/
 ├── data/
-│   ├── raw/                     # Thư mục lưu trữ dữ liệu thô cào về từ Phase 1
-│   │   ├── properties/          # Tập dữ liệu thuộc tính BĐS thô
-│   │   └── amenities/           # Tập dữ liệu tiện ích thô
-│   └── sample/                  # Thư mục chứa dữ liệu mẫu tham chiếu
-│       ├── properties/          # Sample BĐS (alley_house, apartment, land, street_house)
-│       └── amenities/           # Sample tiện ích (alley_house, apartment, land, street_house)
+│   ├── raw/                             # Dữ liệu thô cào về từ Phase 1
+│   │   ├── properties/                  # Tập dữ liệu thuộc tính BĐS thô
+│   │   └── amenities/                   # Tập dữ liệu tiện ích thô
+│   ├── process/                         # Dữ liệu đã tiền xử lý & tổng hợp (Phase 2)
+│   │   ├── properties/                  # Dữ liệu BĐS trung gian theo loại hình
+│   │   ├── merge_properties_data.csv    # Dữ liệu BĐS đã hợp nhất 4 loại hình
+│   │   ├── merged_amenities_data.csv    # Đặc trưng tiện ích tổng hợp theo Ma_BDS
+│   │   ├── final_dataset_for_model.csv  # Dữ liệu tổng hợp trước khi lọc TP.HCM
+│   │   ├── hcm.csv                      # Dữ liệu BĐS TP.HCM dùng để train/test model
+│   │   └── input.csv                    # File CSV mẫu để test ứng dụng Streamlit
+│   └── sample/                          # Thư mục chứa dữ liệu mẫu tham chiếu
+│       ├── properties/                  # Sample BĐS (alley_house, apartment, land, street_house)
+│       └── amenities/                   # Sample tiện ích (alley_house, apartment, land, street_house)
 ├── src/
 │   ├── crawlers/
 │   │   └── moso/
 │   │       ├── __init__.py
-│   │       └── run_crawler.py   # Code thực thi chính của Phase 1 (Crawl dữ liệu thô)
-│       
-├── .python-version              # Khai báo phiên bản Python dự án
-├── .gitignore                   # Cấu hình Git ignore
-├── pyproject.toml               # Cấu hình dự án & dependencies (dùng uv)
-├── uv.lock                      # Lockfile của uv
-└── README.md                    # Tài liệu hướng dẫn dự án
+│   │       └── run_crawler.py           # Code thực thi chính của Phase 1 (Crawl dữ liệu thô)
+│   ├── processer/                       # Các notebook tiền xử lý & feature engineering (Phase 2)
+│   │   ├── merge_properties_data.ipynb  # Làm sạch và gộp 4 tập dữ liệu BĐS
+│   │   ├── merge_amenities_data.ipynb   # Tính dist_min, dist_median, count 1km/2km
+│   │   ├── merge_data.ipynb             # Ghép bảng Properties & Amenities thành dataset hoàn chỉnh
+│   │   └── hcm.ipynb                    # Lọc khu vực TP.HCM, chuẩn hóa diện tích và tách input mẫu
+│   ├── report/                          # Mô hình dự đoán, giải thích SHAP & Demo (Phase 3 - 4)
+│   │   ├── model.py                     # Pipeline huấn luyện/nạp XGBoost & SHAP TreeExplainer
+│   │   ├── xgb_model.json               # Trọng số mô hình XGBoost đã huấn luyện sẵn
+│   │   ├── export_report.py             # Script xuất báo cáo Plotly HTML (Global SHAP + Waterfall)
+│   │   ├── dashboard_report.html        # Báo cáo HTML tương tác được xuất sẵn
+│   │   └── app.py                       # Ứng dụng Web Streamlit dự đoán & giải thích định giá BĐS
+│   └── visual/                          # Thư mục dành cho trực quan hóa bổ sung
+├── .python-version                      # Khai báo phiên bản Python dự án
+├── .gitignore                           # Cấu hình Git ignore
+├── pyproject.toml                       # Cấu hình dự án & dependencies (dùng uv)
+├── uv.lock                              # Lockfile của uv
+└── README.md                            # Tài liệu hướng dẫn dự án
 ```
 
 ---
@@ -158,13 +192,16 @@ uv --version
 
 ## 8. Hướng dẫn cài đặt dependencies bằng `uv`
 
-Cài đặt toàn bộ thư viện cần thiết cho Phase 1 bằng cách chạy:
+Cài đặt toàn bộ thư viện cần thiết cho cả quá trình thu thập dữ liệu, xử lý dữ liệu, huấn luyện mô hình, giải thích SHAP và chạy ứng dụng Streamlit bằng cách chạy:
 
 ```bash
 uv sync
 ```
 
-Các thư viện chính được đồng bộ bao gồm: `requests`, `beautifulsoup4`, `pandas`, `numpy`, `aiohttp`.
+Các thư viện chính được khai báo trong `pyproject.toml` bao gồm:
+* **Thu thập & Xử lý dữ liệu:** `requests`, `bs4`, `aiohttp`, `pandas`, `numpy`, `geopy`, `dotenv`.
+* **Mô hình hóa & Giải thích:** `xgboost`, `shap` (kèm `scikit-learn` cho chia tập và đánh giá mô hình).
+* **Trực quan hóa & Demo App:** `plotly`, `matplotlib`, `seaborn`, `streamlit`.
 
 ---
 
@@ -358,17 +395,161 @@ Quá trình thu thập dữ liệu thô được ghi nhận nhật ký (log) the
 
 ---
 
-## 20. Định hướng các Phase tiếp theo (Future Work)
+## 20. Tiền xử lý & Tổng hợp Dữ liệu (Phase 2)
 
-Sau khi hoàn thành Phase 1 (Thu thập dữ liệu thô), dự án sẽ tiến hành các bước tiếp theo theo lộ trình nghiên cứu:
+Sau khi thu thập dữ liệu thô ở Phase 1, các notebook trong `src/processer/` chịu trách nhiệm làm sạch, tổng hợp đặc trưng tiện ích và lọc phạm vi TP.HCM:
 
-* **Phase 2: Data Preprocessing & Geocoding**
-  * Lọc dữ liệu BĐS chuẩn xác thuộc phạm vi hành chính TP.HCM.
-  * Làm sạch trường dữ liệu thiếu (`NaN`), chuẩn hóa định dạng số cho các thuộc tính diện tích, kích thước.
-  * Chuyển đổi chuỗi địa chỉ thành tọa độ địa lý ($Latitude, Longitude$) phục vụ tính toán không gian.
-* **Phase 3: Feature Engineering & Clustering**
-  * Tính toán chỉ số khoảng cách đường chim bay từ từng BĐS đến trung tâm (Nhà thờ Đức Bà).
-  * Phân cụm (Clustering - K-Means/DBSCAN) các BĐS để nhóm các sản phẩm có đặc điểm tương đương.
-* **Phase 4: Statistical Modeling & Price Analysis**
-  * Xây dựng mô hình hồi quy đánh giá mức độ ảnh hưởng của khoảng cách và sự hiện diện của từng loại tiện ích (trường học, chợ, siêu thị, bệnh viện...) đến đơn giá BĐS.
+1. **`src/processer/merge_properties_data.ipynb`:**
+   * Đọc 4 tập dữ liệu BĐS thô (`alley_houses.csv`, `apartment.csv`, `land.csv`, `street_house.csv`), chuẩn hóa tên cột về tiếng Anh (`id`, `address`, `total_price_millions`, `price_per_m2_millions`, `property_type`, `bedrooms`, `bathrooms`, `floors`) và gắn nhãn `property_type` (`alley`, `apartment`, `land`, `street`).
+   * Tính diện tích `area = round(total_price_millions / price_per_m2_millions, 2)`.
+   * Điền giá trị thiếu cho `floors`, `bedrooms`, `bathrooms` dựa trên trung bình/mode các BĐS lân cận có diện tích trong khoảng `±5 m²` hoặc trung vị theo nhóm (riêng `land` giữ nguyên `NaN` cho các trường phòng/tầng).
+   * Xuất file `data/process/merge_properties_data.csv` (**5,842** bản ghi).
+
+2. **`src/processer/merge_amenities_data.ipynb`:**
+   * Chuẩn hóa 6 nhóm tiện ích tiếng Việt sang tiếng Anh (`bệnh viện` → `hospital`, `chợ` → `market`, `công viên` → `park`, `siêu thị` → `supermarket`, `trung tâm thương mại` → `mall`, `trường học` → `school`).
+   * Gom nhóm theo `Ma_BDS` để trích xuất **24 đặc trưng không gian**:
+     * `dist_min_<type>`: Khoảng cách ngắn nhất tới từng loại tiện ích (mét).
+     * `dist_median_<type>`: Khoảng cách trung vị tới từng loại tiện ích (mét).
+     * `count_<type>_1km`: Số lượng tiện ích trong bán kính $\le 1\text{ km}$.
+     * `count_<type>_2km`: Số lượng tiện ích trong bán kính $\le 2\text{ km}$.
+   * Điền `0` cho các cột mật độ (`count_*`) bị thiếu và `10000.0` (mét) cho các cột khoảng cách (`dist_*`) bị thiếu.
+   * Xuất file `data/process/merged_amenities_data.csv` (**5,256** bản ghi, **25** cột).
+
+3. **`src/processer/merge_data.ipynb`:**
+   * Ghép bảng `merge_properties_data.csv` (`id`) với `merged_amenities_data.csv` (`Ma_BDS`) bằng phép nối trái (`left join`), loại bỏ cột dư `floats` và xuất `data/process/final_dataset_for_model.csv` (**5,842** bản ghi, **34** cột).
+
+4. **`src/processer/hcm.ipynb`:**
+   * Lọc các BĐS có địa chỉ chứa `"TP.HCM"`, quy đổi lại cột `area` về đúng đơn vị $m^2$ (`area / 1000` do ở bước cào đơn vị tỷ VNĐ được quy đổi nhân `1,000,000`).
+   * Lưu **3,272** mẫu BĐS TP.HCM vào `data/process/hcm.csv` để huấn luyện mô hình và tách 2 mẫu cuối để phục vụ kiểm thử nhanh (`data/process/input.csv`).
+
+---
+
+## 21. Mô hình Dự đoán Giá BĐS - XGBoost (Phase 3)
+
+Module `src/report/model.py` đóng vai trò **Model Engine** cho mô hình dự đoán giá đầu tiên dựa trên thuật toán **XGBoost (`xgb.XGBRegressor`)**.
+
+### Quy trình xử lý & Feature Engineering trong `train_and_get_pipeline()`
+* **Làm sạch an toàn:** Loại bỏ các bản ghi có `area` vô hạn (`inf`) hoặc $\le 0$, lọc `price_per_m2_millions > 0`, và giữ các nhóm `property_type` có tối thiểu 2 mẫu để đảm bảo phân tầng. Sau khi làm sạch từ `hcm.csv`, tập dữ liệu còn **3,264 mẫu** (Train: **2,774** mẫu | Test: **490** mẫu, tỷ lệ `85% / 15%` phân tầng theo `property_type`, `random_state=42`).
+* **Điền giá trị thiếu:** `count_*` điền `0`, `dist_*` điền `10000.0`.
+* **Biến đổi đặc trưng & mục tiêu:**
+  * Tạo đặc trưng `log_area = np.log1p(area)` và loại bỏ `area` gốc để tránh đa cộng tuyến.
+  * Loại bỏ các cột định danh và nhãn (`id`, `address`, `Ma_BDS`, `total_price_millions`, `price_per_m2_millions`, `area`), thu được **29 features** đầu vào (`property_type`, `bedrooms`, `bathrooms`, `floors`, `log_area` cùng 24 đặc trưng tiện ích).
+  * Biến mục tiêu khi huấn luyện là `y = np.log1p(price_per_m2_millions)`, sau đó quy đổi lại đơn giá thực tế bằng `np.expm1(...)` khi đánh giá và dự đoán.
+
+### Cấu hình Hyperparameters
+```python
+xgb.XGBRegressor(
+    n_estimators=400,
+    learning_rate=0.03,
+    max_depth=6,
+    subsample=0.8,
+    colsample_bytree=0.8,
+    reg_alpha=0.5,
+    reg_lambda=1.5,
+    tree_method="hist",
+    enable_categorical=True,
+    random_state=42,
+)
+```
+
+### Kết quả đánh giá trên tập Test (490 mẫu)
+| Chỉ số đánh giá | Giá trị ghi nhận | Ý nghĩa |
+| :--- | :--- | :--- |
+| **$R^2$ Score (Log-scale)** | `0.8834` | Độ phù hợp của mô hình trên thang logarit |
+| **$R^2$ Score (Thực tế)** | `0.7320` | Giải thích được **73.20%** biến động đơn giá thực tế |
+| **MAE** | `32.76 triệu VNĐ/m²` | Sai số tuyệt đối trung bình trên đơn giá thực tế |
+| **RMSE** | `62.86 triệu VNĐ/m²` | Căn bậc hai sai số bình phương trung bình |
+
+### Huấn luyện và lưu mô hình
+```bash
+cd src/report
+uv run python model.py
+```
+Script sẽ huấn luyện pipeline trên `data/process/hcm.csv`, in kết quả đánh giá và lưu mô hình thành `src/report/xgb_model.json`. Các module khác sử dụng hàm `load_model_and_explainer()` để nạp nhanh mô hình đã lưu (hoặc tự động train lại nếu chưa có `xgb_model.json`).
+
+---
+
+## 22. Mô hình Giải thích Tác động Đặc trưng - SHAP (Phase 3)
+
+Bên cạnh mô hình dự đoán giá XGBoost, hệ thống sử dụng **SHAP (`shap.TreeExplainer`)** làm mô hình giải thích thứ hai nhằm định lượng mức độ ảnh hưởng của từng feature (nội tại lẫn tiện ích xung quanh) lên dự đoán của mô hình XGBoost:
+
+* **Giải thích Toàn cục (Global Feature Importance):**
+  * Tính giá trị tuyệt đối trung bình $\text{mean}(|\text{SHAP}|)$ trên tập Test cho toàn bộ 29 đặc trưng.
+  * Phân nhóm các đặc trưng thành 3 loại để trực quan hóa:
+    1. **Thuộc tính Nội tại:** `log_area`, `bedrooms`, `bathrooms`, `floors`, `property_type`.
+    2. **Khoảng cách Tiện ích:** `dist_min_*`, `dist_median_*`.
+    3. **Mật độ Tiện ích (1-2km):** `count_*_1km`, `count_*_2km`.
+* **Giải thích Cục bộ cho từng BĐS (Local SHAP Waterfall):**
+  * Khởi tạo giá trị nền (Baseline): `base_price = np.expm1(base_value)` (đơn giá trung bình kỳ vọng).
+  * Lấy Top 8 đặc trưng có độ lớn $|\text{SHAP}|$ cao nhất cho căn BĐS đang xét.
+  * Quy đổi mức đóng góp từ log-scale sang đơn vị **Triệu VNĐ/$m^2$** theo xấp xỉ tuyến tính cục bộ `Contribution_Million_VND = SHAP_val * base_price`, giúp thể hiện trực quan feature nào kéo giá tăng (`+`) hoặc giảm (`-`) so với mặt bằng chung.
+
+---
+
+## 23. Xuất Báo cáo Tương tác HTML (Phase 4)
+
+Script `src/report/export_report.py` tích hợp mô hình XGBoost pre-trained (`xgb_model.json`), SHAP `TreeExplainer` và **Plotly** để xuất một trang báo cáo HTML độc lập (`src/report/dashboard_report.html`) gồm 2 biểu đồ:
+
+1. **Biểu đồ 1 — Global SHAP Bar Chart:** Xếp hạng tầm quan trọng toàn cục của tất cả 29 đặc trưng, phân màu theo 3 nhóm (*Thuộc tính Nội tại*, *Khoảng cách Tiện ích*, *Mật độ Tiện ích (1-2km)*).
+2. **Biểu đồ 2 — SHAP Waterfall Chart:** Phân rã chi tiết Top 8 yếu tố ảnh hưởng (kèm giá trị thực tế như khoảng cách `m`, số tiện ích, số phòng...) lên định giá của một căn nhà mẫu trong tập Test.
+
+### Cách chạy xuất báo cáo HTML
+```bash
+cd src/report
+uv run python export_report.py
+```
+Kết quả đầu ra được lưu tại `src/report/dashboard_report.html`, có thể mở trực tiếp bằng trình duyệt web bất kỳ.
+
+---
+
+## 24. Ứng dụng Web Demo bằng Streamlit (Phase 4)
+
+File `src/report/app.py` cung cấp giao diện web trực quan bằng **Streamlit** để người dùng cuối thử nghiệm dự đoán giá và xem giải thích SHAP cho dữ liệu BĐS mới:
+
+### Các tính năng chính của ứng dụng
+1. **Nạp Engine có cache (`@st.cache_resource`):** Tự động load mô hình `xgb_model.json` và `shap.TreeExplainer` một lần duy nhất giúp phản hồi nhanh.
+2. **Upload file CSV BĐS cần định giá:** Người dùng tải lên file `.csv` (có thể dùng thử ngay file mẫu `data/process/input.csv`).
+3. **Tiền xử lý & Căn chỉnh cột tự động:**
+   * Tự động loại bỏ cột `Unnamed: 0` (nếu có).
+   * Tự tính `log_area = np.log1p(area)` từ cột `area`.
+   * Tự điền giá trị thiếu (`count_*` → `0`, `dist_*` → `10000.0`) và căn chỉnh chính xác thứ tự 29 cột theo `model.get_booster().feature_names` (điền `0.0` cho các cột đặc trưng bị thiếu).
+4. **Bảng Dự đoán Đơn giá BĐS:** Hiển thị `address`, `property_type`, `area` cùng cột `Giá Dự Đoán (Triệu VNĐ/m²)` đã quy đổi từ log-scale bằng `np.expm1`.
+5. **Giải thích Thác nước (SHAP Waterfall) theo từng căn:** Cho phép chọn từng căn nhà qua `st.selectbox` để hiển thị biểu đồ Plotly Waterfall tương tác phân tích Top 8 thuộc tính tác động mạnh nhất lên đơn giá dự đoán của căn nhà đó.
+
+### Cách khởi chạy ứng dụng Streamlit
+```bash
+cd src/report
+uv run streamlit run app.py
+```
+Sau khi chạy, mở trình duyệt tại địa chỉ hiển thị trên terminal (mặc định là `http://localhost:8501`) và tải lên file `data/process/input.csv` để xem demo.
+
+---
+
+## 25. Các lưu ý khi vận hành Model, Report & Streamlit App
+
+> [!IMPORTANT] **Thư mục làm việc (Working Directory):**
+> Trong `src/report/model.py`, đường dẫn `MODEL_PATH = "xgb_model.json"` và `data_path = Path.cwd().parents[1] / "data/process/hcm.csv"` được thiết lập tương đối theo thư mục `src/report/`. Vì vậy, hãy luôn `cd src/report` trước khi chạy `model.py`, `export_report.py` hoặc `streamlit run app.py`.
+
+> [!NOTE] **Định dạng file CSV đầu vào cho Streamlit App (`app.py`):**
+> * File CSV upload nên có cấu trúc cột tương đồng với `data/process/hcm.csv` hoặc `data/process/input.csv` (trong đó `area` tính theo đơn vị $m^2$, `dist_*` tính theo mét và `property_type` thuộc nhóm `alley`, `apartment`, `land`, `street`).
+> * Nếu file CSV thiếu một số cột đặc trưng, `app.py` sẽ tự động điền `0.0` (hoặc `10000.0` với `dist_*` có giá trị `NaN`) để đảm bảo khớp schema đầu vào của XGBoost.
+
+> [!TIP] **Biến môi trường Matplotlib trong môi trường hạn chế quyền ghi:**
+> Khi chạy lần đầu trên môi trường không có quyền ghi vào `~/.config/matplotlib`, có thể xuất hiện cảnh báo cache của Matplotlib (không ảnh hưởng đến kết quả chạy). Có thể đặt `MPLCONFIGDIR=/tmp/matplotlib` nếu cần tăng tốc khởi động.
+
+---
+
+## 26. Định hướng phát triển tiếp theo (Future Work)
+
+Sau khi đã hoàn thành pipeline từ thu thập dữ liệu, tiền xử lý, mô hình dự đoán XGBoost, giải thích SHAP đến demo Streamlit, các hướng mở rộng tiếp theo cho dự án bao gồm:
+
+* **Geocoding & Đặc trưng không gian nâng cao:**
+  * Chuyển đổi chuỗi địa chỉ thành tọa độ địa lý ($Latitude, Longitude$) để tính khoảng cách đường chim bay đến trung tâm (Nhà thờ Đức Bà) và phân tách đặc trưng `district` / phường từ địa chỉ.
+  * Áp dụng phân cụm không gian (K-Means / DBSCAN) nhằm kiểm soát tốt hơn hiệu ứng vị trí khu vực.
+* **Cải tiến Mô hình & Đánh giá:**
+  * Thử nghiệm và so sánh thêm các thuật toán khác (LightGBM, CatBoost, Random Forest) kết hợp tinh chỉnh siêu tham số (Hyperparameter Tuning / Cross-Validation).
+  * Xử lý các ngoại lệ giá cực trị ở phân khúc nhà mặt tiền và đất nền để giảm chỉ số RMSE.
+* **Hoàn thiện Kỹ thuật Phần mềm & Triển khai:**
+  * Chuẩn hóa đường dẫn trong `src/report/model.py` bằng `Path(__file__).resolve()` để chạy độc lập không phụ thuộc `cwd`.
+  * Bổ sung tính năng nhập thông tin BĐS trực tiếp bằng form trên Streamlit (ngoài upload CSV) và đóng gói triển khai ứng dụng lên Streamlit Community Cloud hoặc Docker.
 
