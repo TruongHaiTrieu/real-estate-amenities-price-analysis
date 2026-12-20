@@ -499,7 +499,9 @@ cd src/report
 uv run python export_report.py
 ```
 Kết quả đầu ra được lưu tại `src/report/dashboard_report.html`, có thể mở trực tiếp bằng trình duyệt web bất kỳ.
+
 [dashboard_report](https://truonghaitrieu.github.io/real-estate-amenities-price-analysis/)
+
 ---
 
 ## 24. Ứng dụng Web Demo bằng Streamlit (Phase 4)
